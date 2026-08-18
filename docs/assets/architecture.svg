@@ -34,7 +34,7 @@
 <rect x="150" y="504" width="400" height="86" rx="12" fill="#FFFFFF" stroke="#D0D5DD" stroke-width="1.4" filter="url(#sh)"/>
 <circle cx="190" cy="547.0" r="19" fill="#F2F4F7"/><rect x="180" y="540.0" width="20" height="14" rx="2.5" stroke="#101828" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M180,542.0 L190,549.0 L200,542.0" stroke="#101828" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="222" y="543.0" font-size="17" font-weight="700" fill="#101828">reader.py</text>
-<text x="222" y="564.0" font-size="12.5" fill="#667085">IMAP · read-only · 120 s fetch budget</text>
+<text x="222" y="564.0" font-size="12.5" fill="#667085">IMAP · newest-first · 120 s budget</text>
 <line x1="350.0" y1="590" x2="350.0" y2="601.0" stroke="#344054" stroke-width="1.6"/>
 <line x1="350.0" y1="631.0" x2="350.0" y2="642" stroke="#344054" stroke-width="1.6" marker-end="url(#ar)"/>
 <circle cx="350.0" cy="616.0" r="14" fill="#FFFFFF" stroke="#E04A2F" stroke-width="1.6"/>

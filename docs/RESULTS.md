@@ -1,7 +1,5 @@
 # Results
 
-> **Note.** These are measurements of the deployed build. The coverage figures below come from runs that include the header-first and newest-first fetch changes, which are described in the [engineering log](ENGINEERING_LOG.md) but are not in the `src/` snapshot in this repository.
-
 Measurements from live runs against a production mailbox. Monetary values are omitted deliberately — they are personal, and coverage and classification counts are the informative numbers anyway.
 
 ## Environment
@@ -46,7 +44,7 @@ Before the fix, that same day produced an `IMAP4.abort` and, when it did complet
 
 Two one-line changes: return session validity and reconnect on a poisoned socket; iterate UIDs in reverse. The analysis that produced them is in [`ENGINEERING_LOG.md`](ENGINEERING_LOG.md).
 
-## Header-first fetch
+## Header-first fetch — measured, then rolled back
 
 Measured on one backfilled day:
 
@@ -56,7 +54,9 @@ Measured on one backfilled day:
 | Surviving the local-day filter | 0 | 74 |
 | Digest | empty | 10 action items, 2 calendar events |
 
-The body-first loop spent its entire budget downloading the *previous* day, so every message it fetched was discarded by the window filter. The fix was to fetch `Date` headers for all candidates first — 145 headers in under 8 seconds — and download bodies only for messages inside the window.
+The body-first loop spent its entire budget downloading the *previous* day, so every message it fetched was discarded by the window filter. Fetching `Date` headers for all candidates first — 145 headers in under 8 seconds — and downloading bodies only for in-window messages fixed it.
+
+That change is **not** in the shipped code. Newest-first traversal landed shortly after and addressed the same failure far more simply, so the header-first pass was rolled back rather than kept alongside it. The numbers are recorded because the probe is what disproved the "slow provider" theory in the first place.
 
 ## Body-window fix
 

@@ -27,7 +27,7 @@ It has been running in production against a mailbox with more than 400,000 messa
 | # | Stage | Module |
 |---|-------|--------|
 | 1 | Cron fires. No daemon idles all day. | — |
-| 2 | Fetch the window's mail over IMAP under a time budget | `reader.py` |
+| 2 | Fetch the window's mail over IMAP — newest first, under a time budget | `reader.py` |
 | 3 | Classify each message: needs a human / is money / is noise | `filter.py` |
 | 4 | Extract transactions — amount, currency, card, merchant, type | `cc_parser.py` |
 | 5 | Write real obligations to the calendar, idempotently | `calendar_writer.py` |
@@ -70,7 +70,7 @@ The interesting decision in this system is not the model. It is **where the inte
 
 Timezone windowing and the IMAP `BEFORE` ceiling
 Connection recovery after an interrupted fetch
-A hard wall-clock budget on every fetch
+Newest-first traversal under a wall-clock budget
 Security-alert collapse before any API call
 Persistent event dedup across runs
 Date sanity bounds

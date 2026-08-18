@@ -148,7 +148,7 @@ def fetch_range(
     rc, _ = M.select(folder, readonly=True)
     if rc != "OK":
         log.warning("EXAMINE %s failed: %s", folder, rc)
-        return []
+        return [], True
     if since_dt is not None:
         # Convert to UTC for IMAP date strings — IMAP internal dates are UTC.
         # If since_dt/until_dt carry a non-UTC timezone (e.g. IST), normalise here
@@ -175,15 +175,20 @@ def fetch_range(
     log.info("folder=%s search=%s", folder, search_criteria)
     if rc != "OK":
         log.warning("SEARCH failed for %s: %s", folder, rc)
-        return []
+        return [], True
     uids = data[0].split() if data and data[0] else []
     log.info("folder=%s uids_found=%d", folder, len(uids))
     out: list[dict] = []
+    session_valid = True  # False -> the fetch ended abnormally, connection is tainted
 
     prev_handler = signal.signal(signal.SIGALRM, _alarm_handler)
     signal.alarm(FETCH_TIMEOUT_SECS)
     try:
-        for uid in uids:
+        # Newest-first: IMAP UIDs are assigned strictly ascending by arrival (RFC 3501),
+        # so reversed(uids) fetches the most recent messages first. With the SIGALRM
+        # budget, this captures the TARGET day's mail before the timeout instead of
+        # spending the budget on the prior day's overflow. Correctness, not just speed.
+        for uid in reversed(uids):
             rc, fdata = M.fetch(uid, "(BODY.PEEK[])")
             if rc != "OK" or not fdata or not fdata[0]:
                 continue
@@ -215,15 +220,41 @@ def fetch_range(
                 "body_html": html_body,
             })
     except _FetchTimeout:
+        session_valid = False
         log.warning(
             "folder=%s IMAP fetch timed out after %ds — collected %d/%d emails",
             folder, FETCH_TIMEOUT_SECS, len(out), len(uids),
+        )
+    except (imaplib.IMAP4.error, OSError) as e:
+        # abort / socket.timeout / ssl.SSLError mid-fetch all leave unread bytes on the
+        # socket -> the session is tainted and must not be reused. (socket.timeout &
+        # ssl.SSLError subclass OSError; imaplib.IMAP4.abort subclasses imaplib.IMAP4.error.)
+        session_valid = False
+        log.warning(
+            "folder=%s fetch failed (%s) — collected %d/%d emails; connection tainted",
+            folder, type(e).__name__, len(out), len(uids),
         )
     finally:
         signal.alarm(0)
         signal.signal(signal.SIGALRM, prev_handler)
 
-    return out
+    return out, session_valid
+
+
+def _reconnect(M):
+    """Discard a tainted IMAP session and return a fresh logged-in one.
+
+    Called when a previous fetch ended abnormally (timeout / abort / socket / SSL):
+    the socket may hold unread protocol bytes, so the session must never be reused.
+    """
+    log.warning("Connection marked tainted after abnormal FETCH — discarding IMAP session")
+    try:
+        M.logout()
+    except Exception:
+        pass
+    M2 = login()
+    log.info("Opened fresh IMAP session after taint — continuing")
+    return M2
 
 
 def fetch_inbox_and_sent(
@@ -239,8 +270,11 @@ def fetch_inbox_and_sent(
     try:
         sent_folder = find_sent_folder(M)
         log.info("sent_folder=%s", sent_folder)
-        inbox = fetch_range(M, "INBOX", hours, since_dt=since_dt, until_dt=until_dt)
-        sent = fetch_range(M, sent_folder, hours, since_dt=since_dt, until_dt=until_dt)
+        inbox, session_valid = fetch_range(M, "INBOX", hours, since_dt=since_dt, until_dt=until_dt)
+        if not session_valid:
+            M = _reconnect(M)
+            sent_folder = find_sent_folder(M)
+        sent, session_valid = fetch_range(M, sent_folder, hours, since_dt=since_dt, until_dt=until_dt)
         return {"inbox": inbox, "sent": sent, "sent_folder": sent_folder}
     finally:
         try:

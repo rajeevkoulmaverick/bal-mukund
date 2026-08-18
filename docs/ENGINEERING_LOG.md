@@ -1,7 +1,5 @@
 # Engineering log
 
-> **Note.** The first investigation's two fixes were validated against the running deployment and are not in the `src/` snapshot in this repository. The analysis is published because the reasoning is the transferable part.
-
 Three production failures worth writing down. Each one looked obvious in a different, wrong direction first, and each was settled by measurement rather than argument.
 
 The pattern in all three: **the plausible cause was not the cause.** Two of the three would have been "fixed" by a retry loop that treated the symptom, and the third by a prompt tweak that could never have worked.

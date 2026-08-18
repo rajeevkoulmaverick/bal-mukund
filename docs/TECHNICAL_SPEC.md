@@ -1,21 +1,9 @@
 # Technical specification
 
-> **About this snapshot.** `src/` is the reference implementation of the pipeline as
-> published. Three later hardening changes described below — header-first fetching,
-> newest-first UID traversal, and explicit session-validity handling — were developed and
-> validated against the running deployment and are **not** in this snapshot. They are
-> documented here because the reasoning is the point; where a section describes one, it says so.
-
-- [1. Overview](#1-overview)
-- [2. Ingestion — `reader.py`](#2-ingestion--readerpy)
-- [3. Classification — `filter.py`](#3-classification--filterpy)
-- [4. Transaction extraction — `cc_parser.py`](#4-transaction-extraction--cc_parserpy)
-- [5. Calendar engine — `calendar_writer.py`](#5-calendar-engine--calendar_writerpy)
-- [6. Rendering — `generate_html.py`](#6-rendering--generate_htmlpy)
-- [7. Delivery — `emailer.py`](#7-delivery--emailerpy)
-- [8. Orchestration — `main.py`](#8-orchestration--mainpy)
-- [9. Operational envelope](#9-operational-envelope)
-- [10. Deterministic vs reasoned](#10-deterministic-vs-reasoned)
+> **About this snapshot.** `src/` is the production build. One change described below —
+> header-first fetching — was built, measured and then rolled back in favour of newest-first
+> traversal, which solved the same problem with one line instead of forty; it is documented
+> because the measurement that produced it is the useful part, and the section says so.
 
 ---
 
@@ -60,18 +48,15 @@ IMAP search dates are **UTC with day granularity**. The window the user cares ab
 
 Because the bounds are day-granular, the fetch deliberately over-collects at both edges. Every message is filtered again after fetch by converting its `Date` header to local time. **Fetch wide, filter narrow.**
 
-### Header-first fetch  ·  *deployed, not in this snapshot*
+### Header-first fetch  ·  *built, then rolled back*
 
-Bodies are expensive; headers are nearly free. The loop runs in two passes:
+Bodies are expensive; headers are nearly free — a header-only probe pulled 145 message dates in under 8 seconds, which is what finally killed the "the provider is slow" theory. The obvious conclusion was a two-pass fetch: `BODY.PEEK[HEADER.FIELDS (DATE)]` for every candidate UID, then full bodies only for the ones inside the window.
 
-1. `BODY.PEEK[HEADER.FIELDS (DATE)]` for every candidate UID — cheap, and 145 of these complete in under 8 seconds.
-2. Full `BODY.PEEK[]` only for UIDs whose date falls inside the window.
+That was built and it worked. It was then **rolled back**, because newest-first traversal (below) fixed the same failure — a budget spent on the wrong day — in one line rather than forty, and two mechanisms competing to solve one problem is how you get a bug neither of them explains.
 
-`PEEK` throughout, so no flag is ever set.
+The measurement was still worth taking. It is the reason the real cause was found at all.
 
-The snapshot here fetches full bodies for every UID and lets the window filter run afterwards. On a date-bounded backfill that spent the entire time budget downloading the previous day. Details in [`ENGINEERING_LOG.md`](ENGINEERING_LOG.md#1--the-digest-that-arrived-thin-then-stopped-arriving).
-
-### Newest-first traversal  ·  *deployed, not in this snapshot*
+### Newest-first traversal
 
 ```python
 for uid in reversed(uids):
@@ -85,9 +70,9 @@ A `SIGALRM` alarm caps each folder's fetch at 120 seconds. Individual `fetch()` 
 
 The budget is a **soft** limit on completeness and a **hard** limit on runtime. It is acceptable to miss the oldest few messages of a very busy day; it is not acceptable for a run to hang past its window.
 
-### Session validity  ·  *deployed, not in this snapshot*
+### Session validity
 
-The single most important interface this module grew:
+The single most important interface in this module:
 
 ```python
 messages, session_valid = fetch_range(M, since_dt, until_dt)

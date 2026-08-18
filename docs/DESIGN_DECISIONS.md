@@ -96,7 +96,7 @@ A course enrolment email genuinely contains a price and a deadline and is struct
 
 ---
 
-### 9 · Newest-first under a soft budget  ·  *deployed, not in this snapshot*
+### 9 · Newest-first under a soft budget
 
 **Chose:** traverse newest first; accept partial coverage on busy days.
 **Over:** guaranteeing complete coverage with an unbounded fetch.
