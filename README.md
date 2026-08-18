@@ -100,6 +100,7 @@ That boundary is why the model is swappable. It is one stage in a pipeline, not 
 
 | | |
 |---|---|
+| [**White paper**](docs/WHITE_PAPER.md) | The argument in essay form — why an unattended agent, and what it changes |
 | [**Architecture**](docs/ARCHITECTURE.md) | The pipeline, the trust boundaries, and what state exists |
 | [**Technical spec**](docs/TECHNICAL_SPEC.md) | Every module in depth — the IMAP layer, the classification contract, the calendar engine, the renderer |
 | [**Engineering log**](docs/ENGINEERING_LOG.md) | Three production failures, each root-caused by measurement rather than guessed |
