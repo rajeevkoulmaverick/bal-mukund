@@ -1,0 +1,36 @@
+# Secrets — never commit
+# .env* catches .env.bak, .env.prod, .env.2026-08-18, .env.save …
+.env*
+!.env.example
+*.bak
+*.bak.*
+*.orig
+*.save
+*.pem
+*.key
+credentials.json
+token.json
+client_secret*.json
+
+# Runtime state
+replied_index.json
+processed_events.json
+spend_history.json
+last_success.json
+logs/
+*.log
+.run.lock
+
+# One-time OAuth helper (see docs/OPERATIONS.md) — anywhere in the tree
+oauth_setup.py
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# OS
+.DS_Store
+Thumbs.db
